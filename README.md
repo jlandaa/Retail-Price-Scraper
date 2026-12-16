@@ -24,48 +24,6 @@ En la industria del retail, la agilidad para ajustar precios frente a la compete
 - **Monitorear el posicionamiento de marcas** (ej. Samsung, Motorola, LG) frente a rebajas de competidores.
 - **Detectar oportunidades de margen** mediante el análisis de dispersión entre el precio regular y el precio de oferta.
 
-```mermaid
-flowchart LR
-    subgraph GHA ["1. GitHub Actions - Ingesta Bi-semanal (etl_fravega.yml)"]
-        CRON(["Cron Lun y Jue<br/>6:23 AM UTC-3"]) --> SCRAPER["Fravega_Completo.py<br/>Python 3.13 + ScraperAPI"]
-        SCRAPER --> DQ{{"Data Quality Gate<br/>100+ prod / 50%+ cat y precios"}}
-        DQ -.->|"Rechazado"| STOP["Abortar corrida<br/>Sin guardar CSV"]
-        DQ -->|"Aprobado"| REPO[("Repo data/<br/>Retención 30 días")]
-    end
-
-    subgraph DBX ["2. Databricks - ETL Event-Driven y Delta Lake"]
-        VOL[("Unity Catalog Volume<br/>raw_scraping_data/")] -->|"File Arrival<br/>Trigger"| SPARK["Job PySpark<br/>Scraping_Retail.ipynb"]
-        SPARK --> DIM[("dim_producto<br/>MERGE + Surrogate Keys")]
-        SPARK --> FACT[("fact_precios_diarios<br/>Partición replaceWhere")]
-    end
-
-    subgraph PBI ["3. Power BI Service - Capa Semántica"]
-        REFRESH["Scheduled Refresh<br/>Modo Import<br/>Mar y Vie 7:00 AM"] --> DASH(["Dashboard Público<br/>KPIs, Dispersión y Evolución"])
-    end
-
-    subgraph CI ["CI de Calidad Independiente (ci.yml)"]
-        PR["Push / PR en main"] --> QUALITY["Ruff Lint & Format<br/>+ Pytest 13 tests"]
-    end
-
-    DQ -->|"Aprobado<br/>Files API PUT"| VOL
-    DIM --> REFRESH
-    FACT --> REFRESH
-
-    classDef ghaStyle fill:#1f6feb,stroke:#1158c7,color:#ffffff
-    classDef gateStyle fill:#9e6a03,stroke:#d29922,color:#ffffff
-    classDef stopStyle fill:#cf222e,stroke:#a40e26,color:#ffffff
-    classDef dbxStyle fill:#e25a1c,stroke:#b8430e,color:#ffffff
-    classDef pbiStyle fill:#f2c811,stroke:#c69000,color:#111111
-    classDef ciStyle fill:#2da44e,stroke:#1f7a38,color:#ffffff
-
-    class CRON,SCRAPER,REPO ghaStyle
-    class DQ gateStyle
-    class STOP stopStyle
-    class VOL,SPARK,DIM,FACT dbxStyle
-    class REFRESH,DASH pbiStyle
-    class PR,QUALITY ciStyle
-```
-
 ## 🏗️ Arquitectura de Datos (End-to-End)
 
 El flujo de datos sigue las mejores prácticas de automatización, calidad de datos, arquitectura desacoplada (*event-driven*) y escalabilidad en la nube:
@@ -75,6 +33,48 @@ El flujo de datos sigue las mejores prácticas de automatización, calidad de da
 3. **Procesamiento Distribuido Event-Driven (ETL):** La llegada del nuevo archivo CSV al Volumen (`/Volumes/workspace/datos_retail/raw_scraping_data/`) dispara automáticamente el Job de **Databricks** mediante un **File Arrival Trigger**, desacoplando la ingesta del procesamiento sin necesidad de *polling* ni llamadas manuales a la API de Jobs. PySpark gestiona la limpieza de strings, casteo estricto de tipos de datos, aplicación de lógica de negocio y escritura idempotente.
 4. **Almacenamiento (Delta Lake):** Modelado dimensional optimizado bajo un **Esquema Estrella**, generando Claves Subrogadas (*Surrogate Keys*) numéricas (`id_producto`) para máxima performance, con actualización incremental mediante `MERGE INTO` en la dimensión (`dim_producto`) y reemplazo dinámico de particiones (`replaceWhere`) por fecha en la tabla de hechos (`fact_precios_diarios`).
 5. **Capa Semántica y Actualización Programada (BI):** **Power BI Service** ejecuta una **actualización programada (*Scheduled Refresh*)** bi-semanal (martes y viernes a las 7:00 AM UTC-3, sincronizada tras las corridas de ingesta) conectada a Databricks en modo *Import*, garantizando alta disponibilidad 24/7 y consultas instantáneas sin depender del cómputo activo del clúster.
+
+```mermaid
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph GHA ["1. GitHub Actions - etl_fravega.yml"]
+        SCRAPER["Cron Lun/Jue 6:23 AM<br/>Fravega_Completo.py<br/>Python 3.13 + ScraperAPI"] --> DQ{{"Data Quality Gate<br/>100+ prod / 50%+ OK"}}
+        DQ -.->|"Rechazado"| STOP["Abortar corrida<br/>Sin guardar CSV"]
+        DQ -->|"Aprobado"| REPO[("Repo data/<br/>Retención 30 días")]
+    end
+
+    subgraph DBX ["2. Databricks - Event-Driven y Delta Lake"]
+        VOL[("Unity Catalog<br/>Volume CSV")] -->|"File Arrival<br/>Trigger"| SPARK["Job PySpark<br/>Scraping_Retail"]
+        SPARK --> DIM[("dim_producto<br/>MERGE + Keys")]
+        SPARK --> FACT[("fact_precios_diarios<br/>replaceWhere")]
+    end
+
+    subgraph PBI ["3. Power BI Service"]
+        DASH(["Scheduled Refresh<br/>Import - Mar/Vie 7:00<br/>Dashboard Público"])
+    end
+
+    subgraph CI ["CI de Calidad - ci.yml"]
+        PR["Push / PR en main"] --> QUALITY["Ruff Lint & Format<br/>Pytest (13 tests)"]
+    end
+
+    DQ -->|"Aprobado<br/>Files API PUT"| VOL
+    DIM --> DASH
+    FACT --> DASH
+
+    classDef ghaStyle fill:#dbeafe,stroke:#1f6feb,stroke-width:2px,color:#111827
+    classDef gateStyle fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#111827
+    classDef stopStyle fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#111827
+    classDef dbxStyle fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#111827
+    classDef pbiStyle fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#111827
+    classDef ciStyle fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#111827
+
+    class SCRAPER,REPO ghaStyle
+    class DQ gateStyle
+    class STOP stopStyle
+    class VOL,SPARK,DIM,FACT dbxStyle
+    class DASH pbiStyle
+    class PR,QUALITY ciStyle
+```
 
 ## ⚙️ Características Técnicas Destacadas
 
