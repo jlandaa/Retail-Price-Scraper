@@ -36,32 +36,32 @@ El flujo de datos sigue las mejores prácticas de automatización, calidad de da
 
 ```mermaid
 flowchart TB
-    subgraph CI ["CI de Calidad - ci.yml"]
+    subgraph CI ["CI de Calidad (ci.yml)"]
         direction LR
-        PR["Push / PR<br/>en main"] --> QUALITY["Ruff Lint<br/>Pytest (13)"]
+        PR["Push / PR<br/>en main"] --> QUALITY["Ruff y Formato<br/>Pytest (13)"]
     end
 
-    subgraph GHA ["1. GitHub Actions - etl_fravega.yml"]
+    subgraph GHA ["1. Ingesta y Calidad (GitHub Actions - etl_fravega.yml)"]
         direction LR
-        SCRAPER["Cron Lun/Jue<br/>6:23 AM<br/>ScraperAPI"] --> DQ{{"Quality Gate<br/>100+ prod<br/>50%+ OK"}}
-        DQ -->|"Aprobado"| REPO[("Repo data/<br/>30 días")]
-        DQ -.->|"Rechazado"| STOP["Abortar<br/>Sin CSV"]
+        SCRAPER["Cron Lun/Jue<br/>6:23 AM Arg<br/>ScraperAPI"] --> DQ{{"Control de<br/>Calidad (DQ)<br/>100+ / 50%+ OK"}}
+        DQ -->|"Aprobado"| REPO[("Repo data/<br/>Ret. 30 días")]
+        DQ -.->|"Rechazado"| STOP["Ejecución<br/>detenida<br/>Sin CSV"]
     end
 
-    subgraph DBX ["2. Databricks - Event-Driven y Delta Lake"]
+    subgraph DBX ["2. ETL y Almacenamiento (Databricks - Delta Lake)"]
         direction LR
-        VOL[("Unity Catalog<br/>Volume CSV")] -->|"File Arrival<br/>Trigger"| SPARK["Job PySpark<br/>ETL Notebook"]
-        SPARK --> DIM[("dim_producto<br/>MERGE + Keys")]
-        SPARK --> FACT[("fact_precios<br/>replaceWhere")]
+        VOL[("Volumen CSV<br/>Unity Catalog")] -->|"Disparo al<br/>llegar CSV"| SPARK["Proceso ETL<br/>en PySpark"]
+        SPARK --> DIM[("dim_producto<br/>MERGE + IDs")]
+        SPARK --> FACT[("fact_precios<br/>Partición día")]
     end
 
-    subgraph PBI ["3. Power BI Service"]
+    subgraph PBI ["3. Capa Semántica y BI (Power BI Service)"]
         direction LR
-        REFRESH["Refresh Import<br/>Mar/Vie 7:00"] --> DASH(["Dashboard<br/>Público"])
+        REFRESH["Actualización<br/>Modo Import<br/>Mar/Vie 7:00"] --> DASH(["Dashboard<br/>Interactivo"])
     end
 
     CI -.->|"Valida código"| GHA
-    GHA -->|"Aprobado - Files API PUT"| DBX
+    GHA -->|"Aprobado - Subida por API REST"| DBX
     DBX -->|"Tablas Delta Lake"| PBI
 
     classDef ciStyle fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#111827
