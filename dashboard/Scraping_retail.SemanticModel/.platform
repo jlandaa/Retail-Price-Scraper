@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Scraping_retail"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "4b251d06-ea52-45e7-b05d-5b60bd4f4066"
+  }
+}

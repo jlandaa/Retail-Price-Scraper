@@ -1,0 +1,71 @@
+table Calendario
+	lineageTag: 473743b1-a5e2-4335-a542-548a1bbf567c
+	dataCategory: Time
+
+	column Fecha
+		isKey
+		formatString: Short Date
+		lineageTag: 629652f4-ff10-41ef-8a5e-0084660d0404
+		summarizeBy: none
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Año
+		formatString: 0
+		lineageTag: 42d83fd4-518f-4a88-ba07-41b3f30f049d
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Año]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Trimestre
+		lineageTag: ebe2bc6a-30df-4b6f-a518-aa8a501d8ac7
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Trimestre]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Mes
+		lineageTag: 1eee6f29-c8ad-446e-836a-fc83c46915f4
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Mes]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Mes_Num
+		formatString: 0
+		lineageTag: 25619f15-2369-4b2f-aea1-be06d9ce35de
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Mes_Num]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Día
+		formatString: 0
+		lineageTag: 9461ba2f-7a3b-4a19-9616-cc96b5318f2f
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Día]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Calendario = calculated
+		mode: import
+		source =
+				
+				ADDCOLUMNS (
+				    CALENDARAUTO(),
+				    "Año", YEAR([Date]),
+				    "Trimestre", "Q" & FORMAT([Date], "Q"),
+				    "Mes", FORMAT([Date], "MMMM"),
+				    "Mes_Num", MONTH([Date]),
+				    "Día", DAY([Date])
+				)
+
+	annotation PBI_Id = 08beb5bdd6cd4ab6a64ddc60f0dca8ec
+

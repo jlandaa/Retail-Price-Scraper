@@ -1,0 +1,97 @@
+table dim_producto
+	lineageTag: c140e719-93c7-4bda-ae48-a215ad8d166f
+
+	column id_producto
+		dataType: int64
+		formatString: 0
+		sourceProviderType: bigint
+		lineageTag: 7452d9a6-a061-43e8-8c56-adeeb6ddfe5a
+		summarizeBy: none
+		sourceColumn: id_producto
+
+		annotation SummarizationSetBy = Automatic
+
+	column sku_original
+		dataType: string
+		sourceProviderType: nvarchar(max)
+		lineageTag: 724c9acc-0732-44d9-ad07-9809420c90c0
+		summarizeBy: none
+		sourceColumn: sku_original
+
+		annotation SummarizationSetBy = Automatic
+
+	column competidor
+		dataType: string
+		sourceProviderType: nvarchar(max)
+		lineageTag: 2b044a72-6771-41c1-a4df-b089e1ed60b2
+		summarizeBy: none
+		sourceColumn: competidor
+
+		annotation SummarizationSetBy = Automatic
+
+	column marca
+		dataType: string
+		sourceProviderType: nvarchar(max)
+		lineageTag: bbf701ad-22f0-4ea4-962d-ac8f014f0888
+		summarizeBy: none
+		sourceColumn: marca
+		sortByColumn: Orden_Marca
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column categoria
+		dataType: string
+		sourceProviderType: nvarchar(max)
+		lineageTag: f5c3008d-4eab-4244-bd7a-b651a1bfeaa1
+		summarizeBy: none
+		sourceColumn: categoria
+
+		annotation SummarizationSetBy = Automatic
+
+	column nombre_producto
+		dataType: string
+		sourceProviderType: nvarchar(max)
+		lineageTag: 2f3da221-a940-466f-8f9e-43dc9b8acc4d
+		summarizeBy: none
+		sourceColumn: nombre_producto
+
+		annotation SummarizationSetBy = Automatic
+
+	column url_producto
+		dataType: string
+		sourceProviderType: nvarchar(max)
+		lineageTag: d009f5d5-43a6-4634-9176-e67cf7e4794d
+		dataCategory: WebUrl
+		summarizeBy: none
+		sourceColumn: url_producto
+
+		annotation SummarizationSetBy = Automatic
+
+	column Orden_Marca
+		dataType: int64
+		formatString: 0
+		lineageTag: 1cc9d97a-5f52-492a-88bb-798da3b48ae8
+		summarizeBy: none
+		sourceColumn: Orden_Marca
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_producto = m
+		mode: import
+		source =
+				let
+				    Origen = Databricks.Catalogs("dbc-df21bae5-cbb1.cloud.databricks.com", "/sql/1.0/warehouses/4405dd7a92960fe8", [Catalog=null, Database=null, QueryTags=null, EnableAutomaticProxyDiscovery=null, Implementation="2.0", Protocol=null]),
+				    workspace_Database = Origen{[Name="workspace",Kind="Database"]}[Data],
+				    datos_retail_Schema = workspace_Database{[Name="datos_retail",Kind="Schema"]}[Data],
+				    dim_producto_Table = datos_retail_Schema{[Name="dim_producto",Kind="Table"]}[Data],
+				    #"Columna condicional agregada" = Table.AddColumn(dim_producto_Table, "Orden_Marca", each if [marca] = "SAMSUNG" then 0 else 1),
+				    #"Tipo cambiado" = Table.TransformColumnTypes(#"Columna condicional agregada",{{"Orden_Marca", Int64.Type}})
+				in
+				    #"Tipo cambiado"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navegación
+

@@ -1,0 +1,160 @@
+table fact_precios_diarios
+	lineageTag: 8530c83d-95c0-4fe9-b466-f38a2f584b55
+
+	measure '% Descuento Promedio' =
+			
+			CALCULATE(
+			    DIVIDE(
+			        SUM(fact_precios_diarios[precio_regular]) - SUM(fact_precios_diarios[precio_oferta]),
+			        SUM(fact_precios_diarios[precio_regular]),
+			        0
+			    )
+			)
+		formatString: 0.0\ %;-0.0\ %;0.0\ %
+		lineageTag: 626b8e7a-6075-43a9-a9e1-47eb5e4452dd
+
+	measure Titulo_Dinamico =
+			
+			"Reporte BI-Semanal | Fecha: " & FORMAT(MAX('fact_precios_diarios'[fecha_extraccion]), "dd/MM/yyyy")
+		lineageTag: d7bb3bc2-8c60-41b7-a2b4-00de2ebac8fc
+
+	measure '% Catálogo en Oferta' =
+			
+			VAR TotalConPrecio =
+			    COUNTROWS(
+			        FILTER(
+			            'fact_precios_diarios',
+			            'fact_precios_diarios'[precio_regular] > 0
+			        )
+			    )
+			VAR ProductosEnOferta =
+			    COUNTROWS(
+			        FILTER(
+			            'fact_precios_diarios',
+			            'fact_precios_diarios'[precio_oferta] > 0 &&
+			            'fact_precios_diarios'[precio_oferta] < 'fact_precios_diarios'[precio_regular]
+			        )
+			    )
+			RETURN
+			    DIVIDE(ProductosEnOferta, TotalConPrecio, 0)
+		formatString: 0\ %;-0\ %;0\ %
+		lineageTag: 10807e7a-40a9-44bd-b7ce-fd45f05d47d4
+
+	measure 'Mediana Precio Oferta' =
+			
+			MEDIANX(
+			    FILTER(
+			        'fact_precios_diarios',
+			        'fact_precios_diarios'[precio_oferta] > 0
+			    ),
+			    'fact_precios_diarios'[precio_oferta]
+			)
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 1ad185c4-4cc6-43e8-9012-73a0f1d8b326
+
+	measure 'Artículos Relevados' = DISTINCTCOUNT('fact_precios_diarios'[id_producto])
+		formatString: 0
+		lineageTag: 1ab60e32-d452-45ba-8ce6-31049c691702
+
+	column id_hecho
+		dataType: int64
+		formatString: 0
+		sourceProviderType: bigint
+		lineageTag: 66e3d0db-d488-46f3-a5f3-60cb81ea7583
+		summarizeBy: sum
+		sourceColumn: id_hecho
+
+		annotation SummarizationSetBy = Automatic
+
+	column id_producto
+		dataType: int64
+		formatString: 0
+		sourceProviderType: bigint
+		lineageTag: 80981e8c-e818-47bc-ab42-c3263164932f
+		summarizeBy: none
+		sourceColumn: id_producto
+
+		annotation SummarizationSetBy = Automatic
+
+	column fecha_extraccion
+		dataType: dateTime
+		formatString: Long Date
+		sourceProviderType: date
+		lineageTag: 23513b59-7215-4440-8f52-0429bf56d64d
+		summarizeBy: none
+		sourceColumn: fecha_extraccion
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column precio_regular
+		dataType: double
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		sourceProviderType: double
+		lineageTag: e3d32537-2522-4dc9-861b-a16c557e1be0
+		summarizeBy: none
+		sourceColumn: precio_regular
+
+		annotation SummarizationSetBy = User
+
+	column precio_oferta
+		dataType: double
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		sourceProviderType: double
+		lineageTag: 3edaeeea-aa67-47fa-ba77-828787ef525a
+		summarizeBy: none
+		sourceColumn: precio_oferta
+
+		annotation SummarizationSetBy = User
+
+	column cuotas
+		dataType: int64
+		formatString: 0
+		sourceProviderType: int
+		lineageTag: bc382f69-7d67-418b-8ab2-eb46d5ecf614
+		summarizeBy: sum
+		sourceColumn: cuotas
+
+		annotation SummarizationSetBy = Automatic
+
+	column hay_stock
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		sourceProviderType: bit
+		lineageTag: 48668f99-45b7-42a7-ba6f-b6d6507063f8
+		summarizeBy: none
+		sourceColumn: hay_stock
+
+		annotation SummarizationSetBy = Automatic
+
+	column Fecha_Selector =
+			
+			VAR UltimaFecha = MAX('fact_precios_diarios'[fecha_extraccion])
+			RETURN
+			IF(
+			    'fact_precios_diarios'[fecha_extraccion] = UltimaFecha,
+			    "Última actualización",
+			    FORMAT('fact_precios_diarios'[fecha_extraccion], "dd/MM/yyyy")
+			)
+		lineageTag: 3c1822ae-3078-4fbf-8787-8af91d8d5a8f
+		summarizeBy: none
+		sortByColumn: fecha_extraccion
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_precios_diarios = m
+		mode: import
+		source =
+				let
+				    Origen = Databricks.Catalogs("dbc-df21bae5-cbb1.cloud.databricks.com", "/sql/1.0/warehouses/4405dd7a92960fe8", [Catalog=null, Database=null, QueryTags=null, EnableAutomaticProxyDiscovery=null, Implementation="2.0", Protocol=null]),
+				    workspace_Database = Origen{[Name="workspace",Kind="Database"]}[Data],
+				    datos_retail_Schema = workspace_Database{[Name="datos_retail",Kind="Schema"]}[Data],
+				    fact_precios_diarios_Table = datos_retail_Schema{[Name="fact_precios_diarios",Kind="Table"]}[Data]
+				in
+				    fact_precios_diarios_Table
+
+	annotation PBI_ResultType = Exception
+

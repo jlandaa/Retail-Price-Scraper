@@ -1,0 +1,236 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "0731920404419e7e0453",
+  "position": {
+    "x": 507.7203973265884,
+    "y": 187.99376873984491,
+    "z": 4000,
+    "height": 256.60463324343795,
+    "width": 772.55833431045755,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "scatterChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_producto"
+                    }
+                  },
+                  "Property": "nombre_producto"
+                }
+              },
+              "queryRef": "dim_producto.nombre_producto",
+              "nativeQueryRef": "Producto",
+              "active": true,
+              "displayName": "Producto"
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precios_diarios"
+                    }
+                  },
+                  "Property": "Mediana Precio Oferta"
+                }
+              },
+              "queryRef": "fact_precios_diarios.Mediana Precio Oferta",
+              "nativeQueryRef": "Precio Oferta",
+              "displayName": "Precio Oferta"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_producto"
+                        }
+                      },
+                      "Property": "categoria"
+                    }
+                  },
+                  "Function": 3
+                }
+              },
+              "queryRef": "Min(dim_producto.categoria)",
+              "nativeQueryRef": "Categoría",
+              "displayName": "Categoría"
+            }
+          ]
+        },
+        "X": {
+          "projections": [
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_precios_diarios"
+                        }
+                      },
+                      "Property": "precio_regular"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(fact_precios_diarios.precio_regular)",
+              "nativeQueryRef": "Precio regular",
+              "active": true,
+              "displayName": "Precio regular"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precios_diarios"
+                    }
+                  },
+                  "Property": "% Descuento Promedio"
+                }
+              },
+              "queryRef": "fact_precios_diarios.% Descuento Promedio",
+              "nativeQueryRef": "% Descuento Promedio1"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "valueAxis": [
+        {
+          "properties": {
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Estrategia de Precios: Valor del Producto vs. Rebaja'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "3c9db167ab100ad23852",
+        "field": {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fact_precios_diarios"
+                  }
+                },
+                "Property": "precio_regular"
+              }
+            },
+            "Function": 0
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "706fa4db931f55ffa6a2",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fact_precios_diarios"
+              }
+            },
+            "Property": "% Descuento Promedio"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "17bd94e9efaa324d6eef",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_producto"
+              }
+            },
+            "Property": "nombre_producto"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "c90363d373a3139a639b",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fact_precios_diarios"
+              }
+            },
+            "Property": "Mediana Precio Oferta"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "df0e7c429ddbb0c5571f",
+        "field": {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_producto"
+                  }
+                },
+                "Property": "categoria"
+              }
+            },
+            "Function": 3
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

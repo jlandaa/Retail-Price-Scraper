@@ -1,0 +1,20 @@
+model Model
+	culture: es-ES
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: es-ES
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["dim_producto","fact_precios_diarios"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table dim_producto
+ref table fact_precios_diarios
+ref table Calendario
+
+ref cultureInfo es-ES
+

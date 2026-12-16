@@ -1,0 +1,8 @@
+relationship afe19b91-4fe2-b50f-e67f-943f0e82aa1b
+	fromColumn: fact_precios_diarios.id_producto
+	toColumn: dim_producto.id_producto
+
+relationship a307fb8c-3a9c-b783-41fc-17ffc0921b03
+	fromColumn: fact_precios_diarios.fecha_extraccion
+	toColumn: Calendario.Fecha
+
