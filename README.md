@@ -57,11 +57,11 @@ flowchart TB
 
     subgraph PBI ["3. Capa Semántica y BI (Power BI Service)"]
         direction LR
-        REFRESH["Actualización<br/>Modo Import<br/>Mar/Vie 7:00"] --> DASH(["Dashboard<br/>Interactivo"])
+        REFRESH["Actualización<br/>Modo Import<br/>Mar/Vie<br/>7:00 AM Arg"] --> DASH(["Dashboard<br/>Interactivo"])
     end
 
     CI -.->|"Valida código"| GHA
-    GHA -->|"Aprobado - Subida por API REST"| DBX
+    GHA -->|"Aprobado<br/>Subida API REST"| DBX
     DBX -->|"Tablas Delta Lake"| PBI
 
     classDef ciStyle fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#111827
