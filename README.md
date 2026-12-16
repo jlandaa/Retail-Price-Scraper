@@ -24,6 +24,49 @@ En la industria del retail, la agilidad para ajustar precios frente a la compete
 - **Monitorear el posicionamiento de marcas** (ej. Samsung, Motorola, LG) frente a rebajas de competidores.
 - **Detectar oportunidades de margen** mediante el análisis de dispersión entre el precio regular y el precio de oferta.
 
+```mermaid
+flowchart TD
+    subgraph CI ["🔍 CI de Calidad (ci.yml)"]
+        PR["Push / PR en main"] --> QUALITY["Ruff (Lint & Format)<br/>+ Pytest (13 tests en memoria)"]
+    end
+
+    subgraph GHA ["🕷️ Ingesta y Calidad (GitHub Actions - etl_fravega.yml)"]
+        CRON(["⏰ Cron Bi-semanal<br/>Lun & Jue 6:23 AM UTC-3"]) --> SCRAPER["🐍 Fravega_Completo.py<br/>Python 3.13 + ScraperAPI"]
+        SCRAPER --> DQ{"🛡️ Data Quality Gate<br/>≥100 prod • ≥50% cat • ≥50% precios"}
+        DQ -->|"❌ Rechazado"| STOP["🛑 Ejecución detenida<br/>Sin escritura de CSV"]
+        DQ -->|"✅ Aprobado"| REPO[("📁 Repo data/<br/>Commit + Retención 30 días")]
+        DQ -->|"✅ Aprobado"| PUT["📤 Files API REST (PUT)"]
+    end
+
+    subgraph DBX ["⚡ ETL Event-Driven & Almacenamiento (Databricks)"]
+        VOL[("🗂️ Unity Catalog Volume<br/>raw_scraping_data/")] -->|"⚡ File Arrival Trigger"| SPARK["🔥 Job PySpark<br/>Scraping_Retail.ipynb"]
+        SPARK --> DIM[("⭐ Delta Lake: dim_producto<br/>MERGE INTO + Surrogate Keys")]
+        SPARK --> FACT[("⭐ Delta Lake: fact_precios_diarios<br/>Partición idempotente replaceWhere")]
+    end
+
+    subgraph PBI ["📊 Capa Semántica & BI (Power BI Service)"]
+        REFRESH["🔄 Scheduled Refresh (Modo Import)<br/>Mar & Vie 7:00 AM UTC-3"] --> DASH(["📈 Dashboard Interactivo Público<br/>KPIs, Dispersión y Evolución"])
+    end
+
+    PUT --> VOL
+    DIM --> REFRESH
+    FACT --> REFRESH
+
+    classDef ciStyle fill:#2da44e,stroke:#1f7a38,color:#ffffff
+    classDef ghaStyle fill:#1f6feb,stroke:#1158c7,color:#ffffff
+    classDef gateStyle fill:#9e6a03,stroke:#d29922,color:#ffffff
+    classDef stopStyle fill:#cf222e,stroke:#a40e26,color:#ffffff
+    classDef dbxStyle fill:#e25a1c,stroke:#b8430e,color:#ffffff
+    classDef pbiStyle fill:#f2c811,stroke:#c69000,color:#111111
+
+    class PR,QUALITY ciStyle
+    class CRON,SCRAPER,REPO,PUT ghaStyle
+    class DQ gateStyle
+    class STOP stopStyle
+    class VOL,SPARK,DIM,FACT dbxStyle
+    class REFRESH,DASH pbiStyle
+```
+
 ## 🏗️ Arquitectura de Datos (End-to-End)
 
 El flujo de datos sigue las mejores prácticas de automatización, calidad de datos, arquitectura desacoplada (*event-driven*) y escalabilidad en la nube:
