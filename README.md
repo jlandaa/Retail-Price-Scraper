@@ -26,22 +26,22 @@ En la industria del retail, la agilidad para ajustar precios frente a la compete
 
 ## 🏗️ Arquitectura de Datos (End-to-End)
 
-El flujo de datos sigue las mejores prácticas de automatización, calidad de datos, orquestación por APIs y escalabilidad en la nube:
+El flujo de datos sigue las mejores prácticas de automatización, calidad de datos, arquitectura desacoplada (*event-driven*) y escalabilidad en la nube:
 
-1. **Orquestación (CI/CD):** **GitHub Actions** separa la operación en dos workflows independientes: un pipeline **ETL bi-semanal** (`etl_fravega.yml`) mediante *Cron Jobs*, eliminando la intervención manual y coordinando todo el ecosistema, y un flujo de **CI de calidad** (`ci.yml`) que ejecuta `Ruff` y `Pytest` en cada `push` o Pull Request.
-2. **Ingesta Resiliente y Data Quality Gate (Web Scraping):** Scraper modular en Python con `requests.Session()`, `ScraperAPI` sobre HTTPS, manejo de excepciones, reintentos automáticos (*retries*), rotación de proxies, *logging* estructurado y zona horaria explícita de Argentina (`America/Argentina/Buenos_Aires`). Antes de exportar el CSV, un **Data Quality Gate** valida volumen mínimo, cobertura de categorías e integridad de precios; los archivos crudos aprobados se suben directamente al Volumen de Databricks mediante su Files API REST.
-3. **Procesamiento Distribuido (ETL):** GitHub Actions invoca la API de Jobs de **Databricks** con reintentos inteligentes y monitorea activamente el ciclo de vida de la ejecución (*polling* del `run_id`) hasta confirmar su finalización exitosa, aplicando degradación controlada ante límites transitorios de la API. PySpark gestiona la limpieza de strings, casteo estricto de tipos de datos y aplicación de lógica de negocio.
-4. **Almacenamiento (Delta Lake):** Modelado dimensional optimizado bajo un **Esquema Estrella**, generando Claves Subrogadas (*Surrogate Keys*) numéricas (`id_producto`) para máxima performance.
-5. **Capa Semántica y Actualización Automática (BI):** Una vez completado el Job en Databricks, el pipeline se autentica mediante **Azure AD (Service Principal)** e invoca la API REST de **Power BI Service** para refrescar el modelo semántico en modo *Import*, garantizando alta disponibilidad 24/7 y consultas instantáneas sin depender del cómputo activo del clúster.
+1. **Orquestación (CI/CD):** **GitHub Actions** (Python 3.13) separa la operación en dos workflows independientes: un pipeline **ETL bi-semanal** (`etl_fravega.yml`) mediante *Cron Jobs* (lunes y jueves a las 6:23 AM UTC-3, fuera de horarios pico, con soporte de ejecución manual), eliminando la intervención manual, y un flujo de **CI de calidad** (`ci.yml`) que ejecuta `Ruff` y `Pytest` en cada `push` relevante o Pull Request sobre `main` (con `paths-ignore` para `data/`, `dashboard/`, `notebooks/` y `README.md`).
+2. **Ingesta Resiliente y Data Quality Gate (Web Scraping):** Scraper modular en Python con `requests.Session()`, `ScraperAPI` sobre HTTPS, manejo de excepciones, reintentos automáticos (*retries*), rotación de proxies, *logging* estructurado, deduplicación por SKU y zona horaria explícita de Argentina (`America/Argentina/Buenos_Aires`). Antes de exportar el CSV, un **Data Quality Gate** valida volumen mínimo (≥100 productos únicos), cobertura de categorías (≥50%) e integridad de precios (≥50% con precio de oferta válido); los archivos crudos aprobados se versionan en `data/` y se suben directamente al Volumen de **Unity Catalog** en Databricks mediante su Files API REST (`PUT`).
+3. **Procesamiento Distribuido Event-Driven (ETL):** La llegada del nuevo archivo CSV al Volumen (`/Volumes/workspace/datos_retail/raw_scraping_data/`) dispara automáticamente el Job de **Databricks** mediante un **File Arrival Trigger**, desacoplando la ingesta del procesamiento sin necesidad de *polling* ni llamadas manuales a la API de Jobs. PySpark gestiona la limpieza de strings, casteo estricto de tipos de datos, aplicación de lógica de negocio y escritura idempotente.
+4. **Almacenamiento (Delta Lake):** Modelado dimensional optimizado bajo un **Esquema Estrella**, generando Claves Subrogadas (*Surrogate Keys*) numéricas (`id_producto`) para máxima performance, con actualización incremental mediante `MERGE INTO` en la dimensión (`dim_producto`) y reemplazo dinámico de particiones (`replaceWhere`) por fecha en la tabla de hechos (`fact_precios_diarios`).
+5. **Capa Semántica y Actualización Programada (BI):** **Power BI Service** ejecuta una **actualización programada (*Scheduled Refresh*)** bi-semanal (martes y viernes a las 7:00 AM UTC-3, sincronizada tras las corridas de ingesta) conectada a Databricks en modo *Import*, garantizando alta disponibilidad 24/7 y consultas instantáneas sin depender del cómputo activo del clúster.
 
 ## ⚙️ Características Técnicas Destacadas
 
-- **CI de Calidad y Pruebas Unitarias:** Workflow dedicado con **Ruff** (linting y formateo) y **Pytest** (13 tests unitarios en memoria) que validan parseo de precios argentinos, desambiguación de marcas por regex (`LG`, `BLACK+DECKER`, `GA.MA`), generación determinística de SKUs (MD5), *Data Quality Gate* y retención sin depender de red ni gastar créditos de API.
-- **Integración CI/CD y Orquestación por APIs:** Flujo 100% automatizado conectando GitHub Actions, Databricks y Power BI en un solo circuito continuo con degradación controlada.
+- **CI de Calidad y Pruebas Unitarias:** Workflow dedicado con **Ruff** (linting y formateo configurados en `pyproject.toml` para Python 3.13) y **Pytest** (13 tests unitarios en memoria) que validan parseo de precios argentinos, desambiguación de marcas por regex (`LG`, `BLACK+DECKER`, `GA.MA`), generación determinística de SKUs (MD5), *Data Quality Gate* y retención sin depender de red ni gastar créditos de API.
+- **Integración CI/CD y Arquitectura Event-Driven:** Flujo 100% automatizado y desacoplado que conecta GitHub Actions, **Unity Catalog Volumes** (Files API REST), disparo nativo en Databricks vía **File Arrival Trigger** y actualización programada en Power BI Service.
 - **Performance Optimizada:** Implementación de un modelo de datos en estrella (*Star Schema*) en Databricks, reemplazando cadenas de texto largas por identificadores numéricos únicos (`id_producto`) para cruzar hechos y dimensiones con máxima velocidad.
 - **Código Limpio y Modular:** Lógica de extracción organizada por categorías estratégicas y diccionarios de marcas, con separación estricta entre funciones puras de parseo/validación y la capa de orquestación HTTP para facilitar el mantenimiento y el testing.
-- **Manejo de Historial:** Política de retención de datos con rutinas automáticas de limpieza para archivos en crudo mayores a 30 días, sumado a la partición de tablas temporales en Delta Lake para análisis evolutivo.
-- **Data Storytelling:** Diseño de dashboard en Power BI optimizado para lectura rápida de KPIs, análisis de dispersión de precios y detección de outliers.
+- **Manejo de Historial:** Política de retención de datos con rutinas automáticas de limpieza para archivos en crudo mayores a 30 días en el repositorio (`data/`), sumado a la partición idempotente de tablas temporales en Delta Lake para preservar el histórico completo y habilitar el análisis evolutivo.
+- **Data Storytelling:** Diseño de dashboard en Power BI optimizado para lectura rápida de KPIs ejecutivos (*Artículos Relevados*, *% Catálogo en Oferta*, *% Descuento Promedio* y *Mediana Precio Oferta*), selector dinámico con vista por defecto en *Última actualización*, análisis de dispersión de precios, detección de outliers y evolución histórica en página dedicada.
 
 ## 📂 Estructura del Repositorio
 
@@ -49,7 +49,7 @@ El flujo de datos sigue las mejores prácticas de automatización, calidad de da
 📦 Retail-Price-Scraper
  ┣ 📂 .github/workflows/       # Orquestación CI/CD (GitHub Actions)
  ┃ ┣ 📜 ci.yml                 # CI de calidad (Ruff + Pytest) en cada push/PR
- ┃ ┗ 📜 etl_fravega.yml        # Pipeline automatizado End-to-End
+ ┃ ┗ 📜 etl_fravega.yml        # Pipeline ETL bi-semanal (ingesta + carga a Unity Catalog)
  ┣ 📂 data/                    # Almacenamiento histórico local (ventana móvil de 30 días)
  ┣ 📂 scraper/                 # Módulo de ingesta en Python
  ┃ ┗ 📜 Fravega_Completo.py    # Scraper modular con Data Quality Gate
@@ -70,11 +70,11 @@ El flujo de datos sigue las mejores prácticas de automatización, calidad de da
 
 ### Opción A: Pipeline Automatizado (Producción)
 
-El proyecto está desplegado en producción. El flujo de trabajo `.github/workflows/etl_fravega.yml` se ejecuta automáticamente mediante un *cron schedule* bi-semanal, mientras que `.github/workflows/ci.yml` audita la calidad del código en cada cambio sobre `main`. Los logs de ingesta y orquestación pueden auditarse directamente en la pestaña `Actions` del repositorio.
+El proyecto está desplegado en producción. El flujo de trabajo `.github/workflows/etl_fravega.yml` se ejecuta automáticamente mediante un *cron schedule* bi-semanal (lunes y jueves a las 6:23 AM UTC-3) y deposita el archivo validado en el Volumen de Databricks para disparar el **File Arrival Trigger**, mientras que **Power BI Service** refresca el modelo semántico de forma programada (martes y viernes a las 7:00 AM UTC-3). En paralelo, `.github/workflows/ci.yml` audita la calidad del código en cada cambio relevante sobre `main`. Los logs de ingesta y CI pueden auditarse directamente en la pestaña `Actions` del repositorio.
 
 ### Opción B: Ejecución Local y Pruebas (Desarrollo)
 
-Para replicar el entorno y validar la suite de calidad en local:
+Para replicar el entorno y validar la suite de calidad en local (requiere Python 3.13):
 
 1. **Clonar el repositorio:**
 
@@ -107,7 +107,7 @@ python scraper/Fravega_Completo.py
 
 5. **Procesar en la nube:**
    - Importar `notebooks/Scraping_Retail.ipynb` a un Workspace de Databricks.
-   - Adjuntar a un clúster activo y ejecutar las celdas de transformación.
+   - Adjuntar a un clúster activo (o configurar el Job con *File Arrival Trigger* sobre el Volumen) y ejecutar las celdas de transformación.
 
 ---
 
