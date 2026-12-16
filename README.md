@@ -92,24 +92,29 @@ flowchart TB
 
 ```text
 📦 Retail-Price-Scraper
- ┣ 📂 .github/workflows/       # Orquestación CI/CD (GitHub Actions)
- ┃ ┣ 📜 ci.yml                 # CI de calidad (Ruff + Pytest) en cada push/PR
- ┃ ┗ 📜 etl_fravega.yml        # Pipeline ETL bi-semanal (ingesta + carga a Unity Catalog)
- ┣ 📂 data/                    # Almacenamiento histórico local (ventana móvil de 30 días)
- ┣ 📂 scraper/                 # Módulo de ingesta en Python
- ┃ ┗ 📜 Fravega_Completo.py    # Scraper modular con Data Quality Gate
- ┣ 📂 tests/                   # Pruebas unitarias en memoria
- ┃ ┗ 📜 test_scraper.py        # Suite de tests (parseo, marcas, calidad y retención)
- ┣ 📂 notebooks/               # Procesamiento distribuido
- ┃ ┗ 📜 Scraping_Retail.ipynb  # Transformaciones ETL en PySpark / SQL
- ┣ 📂 dashboard/               # Capa de visualización
- ┃ ┗ 📜 Scraping_retail.pbix   # Modelo semántico y reporte en Power BI
- ┣ 📜 pyproject.toml           # Configuración de Ruff y Pytest
- ┣ 📜 requirements.txt         # Dependencias del entorno de ingesta
- ┣ 📜 .gitignore               # Exclusión de cachés y entornos locales
- ┣ 📜 LICENSE                  # Licencia MIT
- ┗ 📜 README.md                # Documentación técnica
+ ┣ 📂 .github/workflows/               # Orquestación CI/CD (GitHub Actions)
+ ┃ ┣ 📜 ci.yml                         # CI de calidad (Ruff + Pytest) en cada push/PR
+ ┃ ┗ 📜 etl_fravega.yml                # Pipeline ETL bi-semanal (ingesta + carga a Unity Catalog)
+ ┣ 📂 dashboard/                       # Capa de visualización (Power BI Project)
+ ┃ ┣ 📂 Scraping_retail.Report/        # Definición visual de páginas y gráficos (PBIR)
+ ┃ ┣ 📂 Scraping_retail.SemanticModel/ # Modelo estrella, Power Query (M) y medidas DAX (TMDL)
+ ┃ ┣ 📜 Scraping_retail.pbip           # Archivo puntero del proyecto para Power BI Desktop
+ ┃ ┗ 📜 .gitignore                     # Exclusión automática de caché local (.pbi/cache.abf)
+ ┣ 📂 data/                            # Almacenamiento histórico local (ventana móvil de 30 días)
+ ┣ 📂 notebooks/                       # Procesamiento distribuido
+ ┃ ┗ 📜 Scraping_Retail.ipynb          # Transformaciones ETL en PySpark / SQL
+ ┣ 📂 scraper/                         # Módulo de ingesta en Python
+ ┃ ┗ 📜 Fravega_Completo.py            # Scraper modular con Data Quality Gate
+ ┣ 📂 tests/                           # Pruebas unitarias en memoria
+ ┃ ┗ 📜 test_scraper.py                # Suite de tests (parseo, marcas, calidad y retención)
+ ┣ 📜 pyproject.toml                   # Configuración de Ruff y Pytest
+ ┣ 📜 requirements.txt                 # Dependencias del entorno de ingesta
+ ┣ 📜 .gitignore                       # Exclusión de cachés y entornos locales
+ ┣ 📜 LICENSE                          # Licencia MIT
+ ┗ 📜 README.md                        # Documentación técnica
 ```
+
+> **Nota técnica:** El reporte está versionado en formato `.pbip` (TMDL/PBIR) sin caché de datos por seguridad. Para explorar el tablero con datos actualizados utiliza el [enlace público en vivo](https://app.powerbi.com/view?r=eyJrIjoiYzFhNWJmMzQtNTllYS00ODNkLTlkOTYtMDQyNmMzNzRiYjQ4IiwidCI6IjZjYmMyOTllLWIxZDUtNDJjZi1hMWRjLTgwNjZmMTdiN2QwNyIsImMiOjR9); para auditar medidas DAX, relaciones y Power Query revisa los archivos `.tmdl` en `dashboard/Scraping_retail.SemanticModel/` o clona el repositorio y abre `dashboard/Scraping_retail.pbip` en Power BI Desktop.
 
 ## 🚀 Despliegue y Ejecución
 
@@ -124,7 +129,7 @@ Para replicar el entorno y validar la suite de calidad en local (requiere Python
 1. **Clonar el repositorio:**
 
 ```bash
-git clone [https://github.com/jlandaa/Retail-Price-Scraper.git](https://github.com/jlandaa/Retail-Price-Scraper.git)
+git clone https://github.com/jlandaa/Retail-Price-Scraper.git
 cd Retail-Price-Scraper
 ```
 
