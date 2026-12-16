@@ -2,6 +2,7 @@
 
 [![ETL Frávega](https://github.com/jlandaa/Retail-Price-Scraper/actions/workflows/etl_fravega.yml/badge.svg?branch=main)](https://github.com/jlandaa/Retail-Price-Scraper/actions/workflows/etl_fravega.yml)
 [![CI Quality](https://github.com/jlandaa/Retail-Price-Scraper/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jlandaa/Retail-Price-Scraper/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jlandaa/Retail-Price-Scraper?color=blue&label=Release)](https://github.com/jlandaa/Retail-Price-Scraper/releases/latest)
 
 [![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Databricks](https://img.shields.io/badge/Databricks-FF3621?style=for-the-badge&logo=databricks&logoColor=white)](https://www.databricks.com/)
@@ -161,5 +162,5 @@ python scraper/Fravega_Completo.py
 
 ---
 
-👨‍💻 **Juan Manuel Landa** — *Computer Engineer | Data Analyst & BI Consultant*  
+👨‍💻 **Juan Manuel Landa** — *Computer Engineer | Data & Analytics Engineer (BI & AI)*  
 🔗 [LinkedIn](https://ar.linkedin.com/in/juan-manuel-landa/en) • 🌐 [Portfolio](https://juan-manuel-landa.netlify.app/) • ✉️ [Contacto](mailto:jmlanda93@gmail.com)
