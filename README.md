@@ -35,45 +35,48 @@ El flujo de datos sigue las mejores prácticas de automatización, calidad de da
 5. **Capa Semántica y Actualización Programada (BI):** **Power BI Service** ejecuta una **actualización programada (*Scheduled Refresh*)** bi-semanal (martes y viernes a las 7:00 AM UTC-3, sincronizada tras las corridas de ingesta) conectada a Databricks en modo *Import*, garantizando alta disponibilidad 24/7 y consultas instantáneas sin depender del cómputo activo del clúster.
 
 ```mermaid
-%%{init: {"flowchart": {"htmlLabels": false}}}%%
-flowchart LR
+flowchart TB
+    subgraph CI ["CI de Calidad - ci.yml"]
+        direction LR
+        PR["Push / PR<br/>en main"] --> QUALITY["Ruff Lint<br/>Pytest (13)"]
+    end
+
     subgraph GHA ["1. GitHub Actions - etl_fravega.yml"]
-        SCRAPER["Cron Lun/Jue 6:23 AM<br/>Fravega_Completo.py<br/>Python 3.13 + ScraperAPI"] --> DQ{{"Data Quality Gate<br/>100+ prod / 50%+ OK"}}
-        DQ -.->|"Rechazado"| STOP["Abortar corrida<br/>Sin guardar CSV"]
-        DQ -->|"Aprobado"| REPO[("Repo data/<br/>Retención 30 días")]
+        direction LR
+        SCRAPER["Cron Lun/Jue<br/>6:23 AM<br/>ScraperAPI"] --> DQ{{"Quality Gate<br/>100+ prod<br/>50%+ OK"}}
+        DQ -->|"Aprobado"| REPO[("Repo data/<br/>30 días")]
+        DQ -.->|"Rechazado"| STOP["Abortar<br/>Sin CSV"]
     end
 
     subgraph DBX ["2. Databricks - Event-Driven y Delta Lake"]
-        VOL[("Unity Catalog<br/>Volume CSV")] -->|"File Arrival<br/>Trigger"| SPARK["Job PySpark<br/>Scraping_Retail"]
+        direction LR
+        VOL[("Unity Catalog<br/>Volume CSV")] -->|"File Arrival<br/>Trigger"| SPARK["Job PySpark<br/>ETL Notebook"]
         SPARK --> DIM[("dim_producto<br/>MERGE + Keys")]
-        SPARK --> FACT[("fact_precios_diarios<br/>replaceWhere")]
+        SPARK --> FACT[("fact_precios<br/>replaceWhere")]
     end
 
     subgraph PBI ["3. Power BI Service"]
-        DASH(["Scheduled Refresh<br/>Import - Mar/Vie 7:00<br/>Dashboard Público"])
+        direction LR
+        REFRESH["Refresh Import<br/>Mar/Vie 7:00"] --> DASH(["Dashboard<br/>Público"])
     end
 
-    subgraph CI ["CI de Calidad - ci.yml"]
-        PR["Push / PR en main"] --> QUALITY["Ruff Lint & Format<br/>Pytest (13 tests)"]
-    end
+    CI -.->|"Valida código"| GHA
+    GHA -->|"Aprobado - Files API PUT"| DBX
+    DBX -->|"Tablas Delta Lake"| PBI
 
-    DQ -->|"Aprobado<br/>Files API PUT"| VOL
-    DIM --> DASH
-    FACT --> DASH
-
+    classDef ciStyle fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#111827
     classDef ghaStyle fill:#dbeafe,stroke:#1f6feb,stroke-width:2px,color:#111827
     classDef gateStyle fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#111827
     classDef stopStyle fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#111827
     classDef dbxStyle fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#111827
     classDef pbiStyle fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#111827
-    classDef ciStyle fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#111827
 
+    class PR,QUALITY ciStyle
     class SCRAPER,REPO ghaStyle
     class DQ gateStyle
     class STOP stopStyle
     class VOL,SPARK,DIM,FACT dbxStyle
-    class DASH pbiStyle
-    class PR,QUALITY ciStyle
+    class REFRESH,DASH pbiStyle
 ```
 
 ## ⚙️ Características Técnicas Destacadas
