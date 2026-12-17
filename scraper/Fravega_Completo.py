@@ -318,8 +318,7 @@ def es_precio_sin_impuestos(precio_mayor: float, precio_menor: float) -> bool:
         return False
     ratio = precio_mayor / precio_menor
     return any(
-        abs(ratio - objetivo) <= TOLERANCIA_RATIO_IMPUESTO
-        for objetivo in RATIOS_IMPUESTOS_ARG
+        abs(ratio - objetivo) <= TOLERANCIA_RATIO_IMPUESTO for objetivo in RATIOS_IMPUESTOS_ARG
     )
 
 
@@ -398,9 +397,7 @@ def parsear_html_pagina(html: str, nombre_categoria: str) -> list[dict]:
         urls_vistas.add(url_producto)
 
         contenedor = (
-            link.find_parent("article")
-            or link.find_parent("li")
-            or link.find_parent("div")
+            link.find_parent("article") or link.find_parent("li") or link.find_parent("div")
         )
         if not contenedor:
             continue
@@ -419,9 +416,7 @@ def parsear_html_pagina(html: str, nombre_categoria: str) -> list[dict]:
 
         nodos_precios = contenedor.find_all(string=re.compile(r"\$"))
         textos_precios = [
-            str(nodo)
-            for nodo in nodos_precios
-            if not _es_nodo_precio_excluido(nodo, contenedor)
+            str(nodo) for nodo in nodos_precios if not _es_nodo_precio_excluido(nodo, contenedor)
         ]
         precio_regular, precio_oferta, hay_stock = parsear_precios(textos_precios)
 
