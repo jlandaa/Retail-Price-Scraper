@@ -8,6 +8,7 @@ from scraper.Fravega_Completo import (
     TZ_ARGENTINA,
     aplicar_politica_retencion,
     detectar_marca,
+    es_precio_sin_impuestos,
     extraer_cuotas,
     extraer_sku,
     limpiar_nombre_producto,
@@ -17,12 +18,16 @@ from scraper.Fravega_Completo import (
 )
 
 
-def test_extraer_sku_normal_y_fallback_deterministico() -> None:
+def test_extraer_sku_id_numerico_y_fallbacks() -> None:
     sku_final, sku_crudo = extraer_sku(
-        "https://www.fravega.com/p/celular-samsung-a55-12345/?utm_source=test"
+        "https://www.fravega.com/p/celular-samsung-galaxy-a57-5g-8gb-256gb-gris-783021/?utm=test"
     )
-    assert sku_final == "FRA-celular-samsung-a55-12345"
-    assert sku_crudo == "celular-samsung-a55-12345"
+    assert sku_final == "FRA-783021"
+    assert sku_crudo == "celular-samsung-galaxy-a57-5g-8gb-256gb-gris-783021"
+
+    # Si el slug no termina en ID numérico, mantiene el fallback truncado a 40 caracteres
+    sku_slug, _ = extraer_sku("https://www.fravega.com/p/producto-sin-id-numerico/")
+    assert sku_slug == "FRA-producto-sin-id-numerico"
 
     # Si la URL no tiene segmentos, el fallback MD5 debe ser idéntico entre ejecuciones
     sku_a, crudo_a = extraer_sku("///")
@@ -76,6 +81,54 @@ def test_limpiar_nombre_producto() -> None:
             "Pequeños Electrodomésticos",
             "GAMA",
         ),
+        (
+            "https://www.fravega.com/p/secador-gama-italy-7",
+            "Secador De Pelo Gama Italy Mistral",
+            "Pequeños Electrodomésticos",
+            "GAMA",
+        ),
+        (
+            "https://www.fravega.com/p/parlante-jbl-charge-6-8",
+            "Parlante Portátil JBL Charge 6 Black",
+            "Audio",
+            "JBL",
+        ),
+        (
+            "https://www.fravega.com/p/heladera-admiral-no-frost-9",
+            "Heladera Admiral Inverter 404 Lts",
+            "Heladeras",
+            "ADMIRAL",
+        ),
+        (
+            "https://www.fravega.com/p/notebook-legion-pro-5-10",
+            "Notebook Legion Pro 5 Gen 10 RTX 5060",
+            "Notebooks",
+            "LENOVO",
+        ),
+        (
+            "https://www.fravega.com/p/celular-moto-g17-11",
+            "Celular Moto G17 4+128GB",
+            "Smartphones",
+            "MOTOROLA",
+        ),
+        (
+            "https://www.fravega.com/p/moto-a-bateria-3006-12",
+            "Moto a Batería 3006 Infantil",
+            "Juguetes",
+            "OTRAS",
+        ),
+        (
+            "https://www.fravega.com/p/adaptador-compatible-macbook-13",
+            "Adaptador USB C HDMI Compatible Macbook Pro Air",
+            "Notebooks",
+            "OTRAS",
+        ),
+        (
+            "https://www.fravega.com/p/consola-usb-rca-14",
+            "Consola Family Pocket Mini Usb Rca",
+            "Gaming y Videojuegos",
+            "OTRAS",
+        ),
     ],
 )
 def test_detectar_marca_y_edge_cases(url: str, nombre: str, categoria: str, esperado: str) -> None:
@@ -85,6 +138,7 @@ def test_detectar_marca_y_edge_cases(url: str, nombre: str, categoria: str, espe
 def test_extraer_cuotas() -> None:
     assert extraer_cuotas("6 cuotas sin interés de $ 120.000") == 6
     assert extraer_cuotas("Hasta 12 cuotas fijas") == 12
+    assert extraer_cuotas("3 cuotas o hasta 18 cuotas sin interés") == 18
     assert extraer_cuotas(None) == 1
     assert extraer_cuotas("Sin financiación") == 1
 
@@ -104,6 +158,14 @@ def test_parsear_precios_argentinos_y_filtros() -> None:
     assert oferta == 999999.00
     assert hay_stock is True
 
+    # Red de seguridad matemática: si solo llegan precio real + precio sin IVA 21%, no es oferta
+    assert es_precio_sin_impuestos(349999.0, 289255.0) is True
+    assert parsear_precios(["$ 349.999", "$ 289.255"]) == (349999.0, 349999.0, True)
+
+    # Descuento real del 20% NO debe ser confundido con impuestos
+    assert es_precio_sin_impuestos(1000000.0, 800000.0) is False
+    assert parsear_precios(["$ 1.000.000", "$ 800.000"]) == (1000000.0, 800000.0, True)
+
     # Sin precios válidos -> sin stock
     assert parsear_precios(["$ 0", "Envío $ 5.000"]) == (0.0, 0.0, False)
 
@@ -114,33 +176,67 @@ def test_parsear_html_pagina_en_memoria() -> None:
       <body>
         <article>
           <a href="/p/celular-samsung-a55-101">Celular Samsung A55 256GB $ 799.999</a>
-          <span>$ 999.999</span>
-          <span>$ 799.999</span>
-          <span>6 cuotas sin interés</span>
+          <div>
+            <span>$ 999.999</span>
+            <span>$ 799.999</span>
+          </div>
+          <div>
+            <span>Precio sin impuestos nacionales</span>
+            <span>$ 661.156</span>
+          </div>
+          <div>Hasta <b>6</b> cuotas sin interés</div>
+        </article>
+        <article>
+          <a href="/p/celular-motorola-g06-202">Celular Motorola G06 128GB</a>
+          <div><span>$ 349.999</span></div>
+          <div>
+            <p>Precio sin impuestos nacionales <span>$ 289.255</span></p>
+          </div>
+        </article>
+        <article>
+          <a href="/p/alfombra-impermeable-limpieza-303">Alfombra Impermeable Limpieza</a>
+          <span>$ 45.000</span>
         </article>
         <article>
           <a href="/p/celular-samsung-a55-101">Duplicado en la misma página</a>
         </article>
         <article>
-          <a href="/p/auricular-generico-202">Auricular Inalámbrico Sin Stock</a>
+          <a href="/p/auricular-generico-404">Auricular Inalámbrico Sin Stock</a>
         </article>
       </body>
     </html>
     """
     productos = parsear_html_pagina(html_ejemplo, "Smartphones")
-    assert len(productos) == 2
+    assert len(productos) == 4
 
     primero = productos[0]
-    assert primero["sku_original"] == "FRA-celular-samsung-a55-101"
+    assert primero["sku_original"] == "FRA-101"
     assert primero["marca"] == "SAMSUNG"
     assert primero["precio_regular"] == 999999.0
     assert primero["precio_oferta"] == 799999.0
     assert primero["cuotas"] == 6
     assert primero["hay_stock"] is True
 
+    # Producto sin rebaja: el precio s/imp en nodos separados no debe crear falso descuento
     segundo = productos[1]
-    assert segundo["hay_stock"] is False
-    assert segundo["precio_oferta"] == 0.0
+    assert segundo["sku_original"] == "FRA-202"
+    assert segundo["marca"] == "MOTOROLA"
+    assert segundo["precio_regular"] == 349999.0
+    assert segundo["precio_oferta"] == 349999.0
+    assert segundo["cuotas"] == 1
+    assert segundo["hay_stock"] is True
+
+    # Palabras como "Impermeable" o "Limpieza" NO deben activar el filtro de impuestos
+    tercero = productos[2]
+    assert tercero["sku_original"] == "FRA-303"
+    assert tercero["precio_regular"] == 45000.0
+    assert tercero["precio_oferta"] == 45000.0
+    assert tercero["hay_stock"] is True
+
+    cuarto = productos[3]
+    assert cuarto["sku_original"] == "FRA-404"
+    assert cuarto["hay_stock"] is False
+    assert cuarto["precio_oferta"] == 0.0
 
 
 def test_validar_calidad_datos_gate() -> None:
