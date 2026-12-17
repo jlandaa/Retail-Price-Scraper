@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pandas as pd
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, NavigableString, Tag
 
 logger = logging.getLogger(__name__)
 
@@ -35,10 +35,15 @@ def obtener_tz_argentina() -> ZoneInfo | timezone:
 
 TZ_ARGENTINA = obtener_tz_argentina()
 
-# Umbrales del Data Quality Gate
+# Umbrales del Data Quality Gate y resiliencia
 MIN_PRODUCTOS_VALIDOS = 100
 MIN_RATIO_CATEGORIAS_OK = 0.50
 MIN_RATIO_PRECIOS_VALIDOS = 0.50
+MAX_CATEGORIAS_FALLIDAS_CONSECUTIVAS = 3
+
+# Ratios impositivos exactos en Argentina (IVA 21%, IVA 10.5%, IVA + Imp. Internos)
+RATIOS_IMPUESTOS_ARG = (1.21, 1.105, 1.315)
+TOLERANCIA_RATIO_IMPUESTO = 0.0003
 
 # ==========================================
 # 1. LISTA DE CATEGORÍAS
@@ -84,9 +89,10 @@ CATEGORIAS_ESTRATEGICAS = [
 ]
 
 # ==========================================
-# 2. DICCIONARIO DE MARCAS
+# 2. DICCIONARIO DE MARCAS Y ALIAS
 # ==========================================
 MARCAS_CONOCIDAS = [
+    # Tecnología y Gaming
     "SAMSUNG",
     "MOTOROLA",
     "APPLE",
@@ -103,9 +109,44 @@ MARCAS_CONOCIDAS = [
     "DELL",
     "ASUS",
     "ACER",
+    "ALCATEL",
+    "ZTE",
+    "BANGHO",
+    "EXO",
+    "GFAST",
+    "AOC",
+    "ENOVA",
+    "RCA",
+    "KANJI",
+    "NUBIA",
+    "TECNO",
+    "HONOR",
+    "OPPO",
+    "REALME",
+    "NINTENDO",
+    "XBOX",
+    "LOGITECH",
+    "REDRAGON",
+    "HYPERX",
+    "RAZER",
+    # Audio
+    "JBL",
+    "PIONEER",
+    "AIWA",
+    "JVC",
+    "SOUNDCORE",
+    "MOONKI",
+    "PANACOM",
+    "STROMBERG",
+    # Electrodomésticos y Climatización
+    "ADMIRAL",
     "WHIRLPOOL",
     "DREAN",
     "PHILCO",
+    "ELECTROLUX",
+    "SMARTLIFE",
+    "SIAM",
+    "SANSEI",
     "MABE",
     "GAFA",
     "PATRICK",
@@ -114,68 +155,146 @@ MARCAS_CONOCIDAS = [
     "ATMA",
     "MIDEA",
     "SURREY",
-    "ALCATEL",
-    "ZTE",
-    "BANGHO",
-    "PIONEER",
-    "BOSCH",
-    "BLACK+DECKER",
+    "CARRIER",
+    "KELVINATOR",
+    "HYUNDAI",
+    "KOH-I-NOOR",
+    "PEABODY",
+    "ULTRACOMB",
+    "YELMO",
+    "MOULINEX",
+    "DAEWOO",
+    "GADNIC",
+    # Belleza y Cuidado Personal
     "GAMA",
     "REMINGTON",
+    "BRAUN",
+    "WAHL",
+    "REVLON",
+    "BABYLISS",
+    "BARBASOL",
+    # Herramientas y Hogar
+    "BOSCH",
+    "BLACK+DECKER",
+    "LUSQTOFF",
+    "TRAMONTINA",
+    "STANLEY",
+    "DEWALT",
+    "MAKITA",
+    "EINHELL",
+    "KETER",
+    "MADESA",
+    "CENTRO ESTANT",
+    "SUAVESTAR",
+    "SEALY",
+    "KING KOIL",
+    "PIERO",
+    "CANNON",
+    "SIMMONS",
+    # Deportes, Bebés y Juguetes
+    "RANDERS",
+    "TREXA",
     "CHICCO",
     "KIDDY",
     "MACLAREN",
+    "INFANTI",
+    "CARESTINO",
+    "DURAVIT",
+    "PRIORI",
 ]
 
-PATRON_BLACK_DECKER = re.compile(r"(?<!\w)BLACK[+\s&-]+DECKER(?!\w)", re.IGNORECASE)
+MARCAS_CON_PATRON_ESPECIAL = {"GAMA", "BLACK+DECKER", "KOH-I-NOOR", "RCA"}
 
-PATRONES_MARCAS = [
+# Patrones con reglas específicas (ortografía variable, conectores y submarcas)
+PATRONES_ESPECIALES: list[tuple[str, re.Pattern[str]]] = [
+    ("BLACK+DECKER", re.compile(r"(?<!\w)BLACK[+\s&-]+DECKER(?!\w)", re.IGNORECASE)),
+    ("KOH-I-NOOR", re.compile(r"(?<!\w)KOH[\s-]+I[\s-]+NOOR(?!\w)", re.IGNORECASE)),
+    ("RCA", re.compile(r"(?<!usb\s)(?<!cable\s)(?<!entrada\s)(?<!\w)RCA(?!\w)", re.IGNORECASE)),
+    ("WHIRLPOOL", re.compile(r"(?<!\w)WHILRLPOOL(?!\w)", re.IGNORECASE)),
+    ("SAMSUNG", re.compile(r"(?<!compatible\s)(?<!\w)GALAXY(?!\w)", re.IGNORECASE)),
+    (
+        "MOTOROLA",
+        re.compile(r"(?<!\w)MOTO\s+(?:G|E|EDGE|RAZOR|RAZR)\w*(?!\w)", re.IGNORECASE),
+    ),
+    (
+        "APPLE",
+        re.compile(
+            r"(?<!compatible\s)(?<!\w)(?:MACBOOK|IPHONE|IPAD|AIRPODS)(?!\w)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "SONY",
+        re.compile(
+            r"(?<!compatible\s)(?<!para\s)(?<!\w)(?:PLAYSTATION|PS5|PS4)(?!\w)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "LENOVO",
+        re.compile(r"(?<!\w)(?:THINKPAD|IDEAPAD|LEGION|LOQ\d*)(?!\w)", re.IGNORECASE),
+    ),
+    ("PHILIPS", re.compile(r"(?<!\w)AVENT(?!\w)", re.IGNORECASE)),
+    ("GAMA", re.compile(r"(?<!\w)GA[\.\s]MA(?!\w)", re.IGNORECASE)),
+    ("GAMA", re.compile(r"(?<!\w)GAMA\s+ITALY(?!\w)", re.IGNORECASE)),
+]
+
+PATRONES_MARCAS: list[tuple[str, re.Pattern[str]]] = [
     (marca, re.compile(rf"(?<!\w){re.escape(marca)}(?!\w)", re.IGNORECASE))
     for marca in MARCAS_CONOCIDAS
-    if marca not in {"GAMA", "BLACK+DECKER"}
+    if marca not in MARCAS_CON_PATRON_ESPECIAL
 ]
-PATRONES_MARCAS.append(("BLACK+DECKER", PATRON_BLACK_DECKER))
+PATRONES_MARCAS.extend(PATRONES_ESPECIALES)
 
-# Reglas específicas para GA.MA / Gama (evita confundir con "alta gama", "media gama", etc.)
-PATRON_GAMA_EXPLICITO = re.compile(r"(?<!\w)GA[\.\s]MA(?!\w)", re.IGNORECASE)
+# Regla contextual para "Gama" suelta (evita confundir con "alta gama", "media gama", etc.)
 PATRON_GAMA_CONTEXTO = re.compile(
     r"(?<!alta\s)(?<!media\s)(?<!baja\s)(?<!\w)GAMA(?!\w)",
     re.IGNORECASE,
 )
 
-PALABRAS_EXCLUIDAS_PRECIO = ("imp", "cuota", "envío", "envio", "ahorr")
+# Excluye precios informativos (sin impuestos, cuotas, envíos, ahorros) sin afectar
+# palabras como "limpieza", "impermeable" o "impresora".
+PATRON_TEXTO_PRECIO_EXCLUIDO = re.compile(
+    r"(?:s/\s*imp|sin\s+imp|impuesto|imp\.|cuotas?|env[ií]o|ahorr)",
+    re.IGNORECASE,
+)
+
+PATRON_ID_URL = re.compile(r"-(\d+)$")
+PATRON_CUOTAS = re.compile(r"(?<!\w)(\d{1,2})\s*cuotas?\b", re.IGNORECASE)
 
 
 # ==========================================
 # 3. FUNCIONES PURAS DE PARSEO Y CALIDAD (TESTEABLES)
 # ==========================================
 def extraer_sku(url_producto: str) -> tuple[str, str]:
-    """Devuelve (sku_final, sku_crudo) con fallback MD5 determinístico."""
+    """Devuelve (sku_final, sku_crudo) priorizando el ID numérico de Frávega para evitar cortes."""
     partes_url = [part for part in url_producto.split("?")[0].split("/") if part]
     if partes_url:
         sku_crudo = partes_url[-1]
-    else:
-        sku_crudo = hashlib.md5(url_producto.encode("utf-8")).hexdigest()[:12]
-    return f"FRA-{sku_crudo[:40]}", sku_crudo
+        match_id = PATRON_ID_URL.search(sku_crudo)
+        if match_id:
+            return f"FRA-{match_id.group(1)}", sku_crudo
+        return f"FRA-{sku_crudo[:40]}", sku_crudo
+
+    sku_crudo = hashlib.md5(url_producto.encode("utf-8")).hexdigest()[:12]
+    return f"FRA-{sku_crudo}", sku_crudo
 
 
 def limpiar_nombre_producto(nombre_bruto: str) -> str:
     """Elimina precios, impuestos y textos de envío pegados al título."""
     return re.split(
-        r"\$|Vendido por|Precio s/imp|Llega en|Retiralo",
+        r"\$|Vendido por|Precio s/imp|Precio sin imp|Llega en|Retiralo",
         nombre_bruto.strip(),
+        flags=re.IGNORECASE,
     )[0].strip()
 
 
 def detectar_marca(url_producto: str, nombre_producto: str, categoria: str = "") -> str:
-    """Identifica la marca por palabra completa y desambigua GA.MA por formato/categoría."""
+    """Identifica la marca por palabra completa, alias de submarcas y desambiguación de GA.MA."""
     texto_busqueda = f"{nombre_producto} {url_producto.replace('-', ' ').replace('/', ' ')}"
     for marca, patron in PATRONES_MARCAS:
         if patron.search(texto_busqueda):
             return marca
-
-    if PATRON_GAMA_EXPLICITO.search(texto_busqueda):
-        return "GAMA"
 
     if categoria == "Belleza y Cuidado Personal" and PATRON_GAMA_CONTEXTO.search(texto_busqueda):
         return "GAMA"
@@ -184,11 +303,52 @@ def detectar_marca(url_producto: str, nombre_producto: str, categoria: str = "")
 
 
 def extraer_cuotas(texto_cuotas: str | None) -> int:
-    """Extrae la cantidad numérica de cuotas o devuelve 1 por defecto."""
+    """Extrae la máxima cantidad válida de cuotas (2..36) de un texto o devuelve 1 por defecto."""
     if not texto_cuotas:
         return 1
-    nums_cuota = re.findall(r"\d+", texto_cuotas)
-    return int(nums_cuota[0]) if nums_cuota else 1
+    coincidencias = [int(n) for n in PATRON_CUOTAS.findall(texto_cuotas) if 2 <= int(n) <= 36]
+    if coincidencias:
+        return max(coincidencias)
+    return 1
+
+
+def es_precio_sin_impuestos(precio_mayor: float, precio_menor: float) -> bool:
+    """Detecta si el par de precios coincide con un cociente impositivo exacto de Argentina."""
+    if precio_mayor <= 0 or precio_menor <= 0 or precio_menor >= precio_mayor:
+        return False
+    ratio = precio_mayor / precio_menor
+    return any(
+        abs(ratio - objetivo) <= TOLERANCIA_RATIO_IMPUESTO
+        for objetivo in RATIOS_IMPUESTOS_ARG
+    )
+
+
+def _es_nodo_precio_excluido(nodo_texto: NavigableString, limite: Tag) -> bool:
+    """Revisa texto propio, hermano previo y bloque inmediato para filtrar s/imp y cuotas."""
+    if PATRON_TEXTO_PRECIO_EXCLUIDO.search(str(nodo_texto)):
+        return True
+
+    # 1. Texto inmediato anterior (ej. <span>Precio s/imp</span><span>$ 289.255</span>)
+    previo = nodo_texto.find_previous(string=lambda s: bool(s and s.strip()))
+    if previo is not None and any(p is limite for p in previo.parents):
+        previo_str = str(previo)
+        if "$" not in previo_str and PATRON_TEXTO_PRECIO_EXCLUIDO.search(previo_str):
+            return True
+
+    # 2. Hasta 2 padres inmediatos siempre que el bloque contenga un único signo $
+    actual = nodo_texto.parent
+    for _ in range(2):
+        if actual is None or actual == limite:
+            break
+        texto_bloque = actual.get_text(" ", strip=True)
+        if texto_bloque.count("$") == 1:
+            if PATRON_TEXTO_PRECIO_EXCLUIDO.search(texto_bloque):
+                return True
+        else:
+            break
+        actual = actual.parent
+
+    return False
 
 
 def parsear_precios(textos_precios: list[str]) -> tuple[float, float, bool]:
@@ -196,12 +356,10 @@ def parsear_precios(textos_precios: list[str]) -> tuple[float, float, bool]:
     valores: list[float] = []
 
     for texto in textos_precios:
-        texto_limpio = texto.lower()
-        if any(palabra in texto_limpio for palabra in PALABRAS_EXCLUIDAS_PRECIO):
+        if PATRON_TEXTO_PRECIO_EXCLUIDO.search(texto):
             continue
 
-        match = re.search(r"\$\s*([\d\.,]+)", texto)
-        if match:
+        for match in re.finditer(r"\$\s*([\d\.,]+)", texto):
             num_str = match.group(1).replace(".", "").replace(",", ".")
             try:
                 valor = float(num_str)
@@ -215,7 +373,10 @@ def parsear_precios(textos_precios: list[str]) -> tuple[float, float, bool]:
 
     valores_unicos = sorted(set(valores), reverse=True)
     if len(valores_unicos) >= 2:
-        return valores_unicos[0], valores_unicos[1], True
+        regular, oferta = valores_unicos[0], valores_unicos[1]
+        if len(valores_unicos) == 2 and es_precio_sin_impuestos(regular, oferta):
+            return regular, regular, True
+        return regular, oferta, True
     return valores_unicos[0], valores_unicos[0], True
 
 
@@ -236,7 +397,11 @@ def parsear_html_pagina(html: str, nombre_categoria: str) -> list[dict]:
             continue
         urls_vistas.add(url_producto)
 
-        contenedor = link.find_parent(["article", "div", "li"])
+        contenedor = (
+            link.find_parent("article")
+            or link.find_parent("li")
+            or link.find_parent("div")
+        )
         if not contenedor:
             continue
 
@@ -250,10 +415,14 @@ def parsear_html_pagina(html: str, nombre_categoria: str) -> list[dict]:
             )
 
         marca = detectar_marca(url_producto, nombre_producto, nombre_categoria)
-        texto_cuotas = contenedor.find(string=re.compile(r"(?i)cuotas?"))
-        cuotas_detectadas = extraer_cuotas(texto_cuotas)
+        cuotas_detectadas = extraer_cuotas(contenedor.get_text(" ", strip=True))
 
-        textos_precios = contenedor.find_all(string=re.compile(r"\$"))
+        nodos_precios = contenedor.find_all(string=re.compile(r"\$"))
+        textos_precios = [
+            str(nodo)
+            for nodo in nodos_precios
+            if not _es_nodo_precio_excluido(nodo, contenedor)
+        ]
         precio_regular, precio_oferta, hay_stock = parsear_precios(textos_precios)
 
         productos.append(
@@ -350,6 +519,7 @@ def extraer_fravega_robusto(max_paginas: int = 5) -> None:
 
     datos_totales: list[dict] = []
     categorias_exitosas = 0
+    fallos_consecutivos = 0
     total_categorias = len(CATEGORIAS_ESTRATEGICAS)
 
     with requests.Session() as session:
@@ -381,13 +551,15 @@ def extraer_fravega_robusto(max_paginas: int = 5) -> None:
                             exito_conexion = True
                             break
 
+                        detalle_error = response.text[:160].replace("\n", " ").strip()
                         logger.warning(
-                            "Status %d en %s pág %d (Intento %d/%d). Reintentando en 3s...",
+                            "Status %d en %s pág %d (Intento %d/%d): %s",
                             response.status_code,
                             sub_categoria,
                             p,
                             intento + 1,
                             max_reintentos,
+                            detalle_error or "sin detalle",
                         )
                         time.sleep(3)
 
@@ -431,6 +603,19 @@ def extraer_fravega_robusto(max_paginas: int = 5) -> None:
 
             if productos_en_categoria > 0:
                 categorias_exitosas += 1
+                fallos_consecutivos = 0
+            else:
+                fallos_consecutivos += 1
+                if (
+                    categorias_exitosas == 0
+                    and fallos_consecutivos >= MAX_CATEGORIAS_FALLIDAS_CONSECUTIVAS
+                ):
+                    logger.error(
+                        "Circuit breaker activado: %d categorías fallaron al inicio. "
+                        "Abortando para reintentar más tarde.",
+                        fallos_consecutivos,
+                    )
+                    sys.exit(1)
 
     if not datos_totales:
         logger.error("No se obtuvieron datos en ninguna categoría.")
