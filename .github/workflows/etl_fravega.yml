@@ -31,7 +31,18 @@ jobs:
       - name: 🕷️ Correr el Scraper
         env:
           SCRAPER_API_KEY: ${{ secrets.SCRAPER_API_KEY }}
-        run: python scraper/Fravega_Completo.py
+        run: |
+          for intento in 1 2; do
+            echo "=== Intento de ejecución $intento/2 ==="
+            if python scraper/Fravega_Completo.py; then
+              exit 0
+            fi
+            if [ "$intento" -lt 2 ]; then
+              echo "⚠️ El scraper falló. Esperando 10 minutos antes de reintentar..."
+              sleep 600
+            fi
+          done
+          exit 1
 
       - name: 💾 Guardar los datos en el repositorio
         run: |
