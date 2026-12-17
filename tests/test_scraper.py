@@ -253,7 +253,7 @@ def test_validar_calidad_datos_gate() -> None:
     assert es_valido is True
     assert errores == []
 
-    # Falla por cobertura baja de categorías y mayoría de precios en 0
+    # Falla por cobertura baja de categorías y mayoría de precios en cero
     df_malo = pd.DataFrame(
         [
             {"sku_original": "FRA-1", "precio_oferta": 0.0},
