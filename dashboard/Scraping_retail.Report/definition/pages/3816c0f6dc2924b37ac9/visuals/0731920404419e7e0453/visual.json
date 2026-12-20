@@ -91,9 +91,9 @@
                 }
               },
               "queryRef": "Sum(fact_precios_diarios.precio_regular)",
-              "nativeQueryRef": "Precio regular",
+              "nativeQueryRef": "Precio Regular",
               "active": true,
-              "displayName": "Precio regular"
+              "displayName": "Precio Regular"
             }
           ]
         },
@@ -107,11 +107,11 @@
                       "Entity": "fact_precios_diarios"
                     }
                   },
-                  "Property": "% Descuento Promedio"
+                  "Property": "% Descuento Prom. (Ofertas)"
                 }
               },
               "queryRef": "fact_precios_diarios.% Descuento Promedio",
-              "nativeQueryRef": "% Descuento Promedio1"
+              "nativeQueryRef": "% Descuento Prom. (Ofertas)"
             }
           ]
         }
@@ -179,7 +179,7 @@
                 "Entity": "fact_precios_diarios"
               }
             },
-            "Property": "% Descuento Promedio"
+            "Property": "% Descuento Prom. (Ofertas)"
           }
         },
         "type": "Advanced"

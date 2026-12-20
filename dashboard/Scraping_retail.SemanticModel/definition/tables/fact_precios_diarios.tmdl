@@ -1,13 +1,18 @@
 table fact_precios_diarios
 	lineageTag: 8530c83d-95c0-4fe9-b466-f38a2f584b55
 
-	measure '% Descuento Promedio' =
+	measure '% Descuento Prom. (Ofertas)' =
 			
-			CALCULATE(
+			AVERAGEX(
+			    FILTER(
+			        'fact_precios_diarios',
+			        'fact_precios_diarios'[precio_regular] > 0 &&
+			        'fact_precios_diarios'[precio_oferta] > 0 &&
+			        'fact_precios_diarios'[precio_oferta] < 'fact_precios_diarios'[precio_regular]
+			    ),
 			    DIVIDE(
-			        SUM(fact_precios_diarios[precio_regular]) - SUM(fact_precios_diarios[precio_oferta]),
-			        SUM(fact_precios_diarios[precio_regular]),
-			        0
+			        'fact_precios_diarios'[precio_regular] - 'fact_precios_diarios'[precio_oferta],
+			        'fact_precios_diarios'[precio_regular]
 			    )
 			)
 		formatString: 0.0\ %;-0.0\ %;0.0\ %

@@ -27,8 +27,9 @@
                 }
               },
               "queryRef": "dim_producto.marca",
-              "nativeQueryRef": "marca",
-              "active": true
+              "nativeQueryRef": "Marca",
+              "active": true,
+              "displayName": "Marca"
             }
           ]
         }

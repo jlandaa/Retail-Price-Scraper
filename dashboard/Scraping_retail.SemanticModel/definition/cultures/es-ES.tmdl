@@ -88,6 +88,16 @@ cultureInfo es-ES
 			            },
 			            "Weight": 0.471
 			          }
+			        },
+			        {
+			          "Link": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
 			        }
 			      ]
 			    },
@@ -395,6 +405,16 @@ cultureInfo es-ES
 			        {
 			          "categoria": {
 			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "Categoría": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -715,41 +735,47 @@ cultureInfo es-ES
 			            },
 			            "Weight": 0.5
 			          }
+			        },
+			        {
+			          "Fecha": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
 			        }
 			      ]
 			    },
-			    "fact_precios_diario.descuento_promedio": {
+			    "fact_precios_diario.descuento_prom__ofertas": {
 			      "Definition": {
 			        "Binding": {
 			          "ConceptualEntity": "fact_precios_diarios",
-			          "ConceptualProperty": "% Descuento Promedio"
+			          "ConceptualProperty": "% Descuento Prom. (Ofertas)"
 			        }
 			      },
 			      "State": "Generated",
 			      "Terms": [
 			        {
-			          "% descuento promedio": {
+			          "% descuento prom. (ofertas)": {
 			            "State": "Generated"
 			          }
 			        },
 			        {
-			          "percentage descuento promedio": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.609
+			          "% descuento prom.": {
+			            "State": "Generated",
+			            "Weight": 0.75
 			          }
 			        },
 			        {
-			          "pct descuento promedio": {
-			            "Type": "Noun",
+			          "% Descuento Ofertas": {
 			            "State": "Suggested",
 			            "Source": {
-			              "Agent": "Thesaurus"
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
 			            },
-			            "Weight": 0.591
+			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -1329,7 +1355,7 @@ cultureInfo es-ES
 			        }
 			      ]
 			    },
-			    "fact_precios_diario_has_descuento_promedio": {
+			    "fact_precios_diario_has_descuento_prom__ofertas": {
 			      "Binding": {
 			        "ConceptualEntity": "fact_precios_diarios"
 			      },
@@ -1340,9 +1366,9 @@ cultureInfo es-ES
 			            "Entity": "fact_precios_diario"
 			          }
 			        },
-			        "fact_precios_diario.descuento_promedio": {
+			        "fact_precios_diario.descuento_prom__ofertas": {
 			          "Target": {
-			            "Entity": "fact_precios_diario.descuento_promedio"
+			            "Entity": "fact_precios_diario.descuento_prom__ofertas"
 			          }
 			        }
 			      },
@@ -1353,12 +1379,12 @@ cultureInfo es-ES
 			              "Role": "fact_precios_diario"
 			            },
 			            "Object": {
-			              "Role": "fact_precios_diario.descuento_promedio"
+			              "Role": "fact_precios_diario.descuento_prom__ofertas"
 			            }
 			          },
 			          "State": "Generated",
 			          "Weight": 0.99,
-			          "ID": "fact_precios_diarios_have__descuento_promedio"
+			          "ID": "fact_precios_diarios_have__descuento_prom__ofertas"
 			        }
 			      ]
 			    },

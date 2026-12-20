@@ -51,11 +51,12 @@
                       "Entity": "fact_precios_diarios"
                     }
                   },
-                  "Property": "% Descuento Promedio"
+                  "Property": "% Descuento Prom. (Ofertas)"
                 }
               },
               "queryRef": "fact_precios_diarios.% Descuento Promedio",
-              "nativeQueryRef": "% Descuento Promedio"
+              "nativeQueryRef": "% Descuento Ofertas",
+              "displayName": "% Descuento Ofertas"
             },
             {
               "field": {
@@ -111,6 +112,20 @@
           "selector": {
             "metadata": "fact_precios_diarios.Mediana Precio Oferta"
           }
+        },
+        {
+          "properties": {
+            "showBlankAs": {
+              "expr": {
+                "Literal": {
+                  "Value": "'0,0 %'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fact_precios_diarios.% Descuento Promedio"
+          }
         }
       ],
       "label": [
@@ -120,6 +135,13 @@
               "expr": {
                 "Literal": {
                   "Value": "8D"
+                }
+              }
+            },
+            "textWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }
@@ -207,7 +229,7 @@
                 "Entity": "fact_precios_diarios"
               }
             },
-            "Property": "% Descuento Promedio"
+            "Property": "% Descuento Prom. (Ofertas)"
           }
         },
         "type": "Advanced"

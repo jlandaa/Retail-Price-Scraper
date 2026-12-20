@@ -72,8 +72,8 @@
                 }
               },
               "queryRef": "dim_producto.url_producto",
-              "nativeQueryRef": "URL_producto",
-              "displayName": "URL_producto"
+              "nativeQueryRef": "Link",
+              "displayName": "Link"
             }
           ]
         }
@@ -133,5 +133,65 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "fceb8500cde44ea91c00",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_producto"
+              }
+            },
+            "Property": "nombre_producto"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "98b951135600d499b3cc",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fact_precios_diarios"
+              }
+            },
+            "Property": "precio_regular"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "7a185099a09139174361",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fact_precios_diarios"
+              }
+            },
+            "Property": "precio_oferta"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "60737b0f8a660b01a171",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_producto"
+              }
+            },
+            "Property": "url_producto"
+          }
+        },
+        "type": "Categorical"
+      }
+    ]
   }
 }

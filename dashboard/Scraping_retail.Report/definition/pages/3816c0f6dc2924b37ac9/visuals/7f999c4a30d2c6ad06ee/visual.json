@@ -96,5 +96,23 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "029e18ed8dd1a830e083",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fact_precios_diarios"
+              }
+            },
+            "Property": "Titulo_Dinamico"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

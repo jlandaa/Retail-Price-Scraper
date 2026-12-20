@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "e9d33ba96ca4214eb983",
   "position": {
-    "x": 0,
+    "x": 49.399822442586981,
     "y": 0,
     "z": 0,
     "height": 406.17631786127072,
-    "width": 489.8815725556542,
+    "width": 440.48175011306722,
     "tabOrder": 0
   },
   "visual": {
@@ -27,8 +27,9 @@
                 }
               },
               "queryRef": "dim_producto.categoria",
-              "nativeQueryRef": "categoria",
-              "active": true
+              "nativeQueryRef": "Categoría",
+              "active": true,
+              "displayName": "Categoría"
             }
           ]
         },
@@ -69,6 +70,21 @@
         ],
         "isDefaultSort": true
       }
+    },
+    "objects": {
+      "categoryAxis": [
+        {
+          "properties": {
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "drillFilterOtherVisuals": true
   },

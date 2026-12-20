@@ -27,8 +27,9 @@
                 }
               },
               "queryRef": "fact_precios_diarios.Fecha_Selector",
-              "nativeQueryRef": "Fecha_Selector",
-              "active": true
+              "nativeQueryRef": "Fecha",
+              "active": true,
+              "displayName": "Fecha"
             }
           ]
         }
@@ -154,5 +155,23 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "80da893449009be5bacd",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fact_precios_diarios"
+              }
+            },
+            "Property": "Fecha_Selector"
+          }
+        },
+        "type": "Categorical"
+      }
+    ]
   }
 }
