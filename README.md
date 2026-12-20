@@ -87,7 +87,7 @@ flowchart TB
 - **Performance Optimizada:** Implementación de un modelo de datos en estrella (*Star Schema*) en Databricks, reemplazando cadenas de texto largas por identificadores numéricos únicos (`id_producto`) para cruzar hechos y dimensiones con máxima velocidad.
 - **Código Limpio y Modular:** Lógica de extracción organizada por categorías estratégicas y un diccionario ampliado de **>80 marcas y alias de submarcas** con reglas anti-falsos positivos, manteniendo separación estricta entre funciones puras de parseo/validación y la capa de orquestación HTTP para facilitar el mantenimiento y el testing.
 - **Manejo de Historial:** Política de retención de datos con rutinas automáticas de limpieza para archivos en crudo mayores a 30 días en el repositorio (`data/`), sumado a la partición idempotente de tablas temporales en Delta Lake para preservar el histórico completo y habilitar el análisis evolutivo.
-- **Data Storytelling:** Diseño de dashboard en Power BI optimizado para lectura rápida de KPIs ejecutivos (*Artículos Relevados*, *% Catálogo en Oferta*, *% Descuento Promedio* y *Mediana Precio Oferta*), selector dinámico con vista por defecto en *Última actualización*, análisis de dispersión de precios, detección de outliers y evolución histórica en página dedicada.
+- **Data Storytelling:** Diseño de dashboard en Power BI optimizado para lectura rápida de KPIs ejecutivos (*Artículos Relevados*, *% Catálogo en Oferta*, *% Descuento Ofertas* sobre promociones activas y *Mediana Precio Oferta*), selector dinámico con vista por defecto en *Última actualización*, análisis de dispersión de precios, detección de outliers y evolución histórica en página dedicada.
 
 ## 📂 Estructura del Repositorio
 
