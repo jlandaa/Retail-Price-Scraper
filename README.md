@@ -162,5 +162,6 @@ python scraper/Fravega_Completo.py
 
 ---
 
-👨‍💻 **Juan Manuel Landa** — *Computer Engineer | Data & Analytics Engineer (BI & AI)*  
+👨‍💻 **Juan Manuel Landa** — *Computer Engineer | Data & Analytics Engineer (BI & AI)* 
+
 🔗 [LinkedIn](https://www.linkedin.com/in/juan-manuel-landa/) • 🌐 [Portfolio](https://juan-manuel-landa.netlify.app/) • ✉️ [Contacto](mailto:juanmanuel93@duck.com)
