@@ -93,9 +93,11 @@ flowchart TB
 
 ```text
 📦 Retail-Price-Scraper
- ┣ 📂 .github/workflows/               # Orquestación CI/CD (GitHub Actions)
- ┃ ┣ 📜 ci.yml                         # CI de calidad (Ruff + Pytest) en cada push/PR
- ┃ ┗ 📜 etl_fravega.yml                # Pipeline ETL bi-semanal (ingesta + carga a Unity Catalog)
+ ┣ 📂 .github/                         # Configuración de CI/CD y automatización
+ ┃ ┣ 📂 workflows/                     # Orquestación CI/CD (GitHub Actions)
+ ┃ ┃ ┣ 📜 ci.yml                       # CI de calidad (Ruff + Pytest) en cada push/PR
+ ┃ ┃ ┗ 📜 etl_fravega.yml              # Pipeline ETL bi-semanal (ingesta + carga a Unity Catalog)
+ ┃ ┗ 📜 dependabot.yml                 # Actualización mensual agrupada de GitHub Actions
  ┣ 📂 dashboard/                       # Capa de visualización (Power BI Project)
  ┃ ┣ 📂 Scraping_retail.Report/        # Definición visual de páginas y gráficos (PBIR)
  ┃ ┣ 📂 Scraping_retail.SemanticModel/ # Modelo estrella, Power Query (M) y medidas DAX (TMDL)
